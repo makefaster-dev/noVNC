@@ -1145,6 +1145,10 @@ html {
     font-family: 'Orbitron';
     font-style: normal;
     font-weight: 700;
+    /* Paint the logo in the fallback face immediately rather than
+       blocking the largest paint on the font download; the subset
+       font is tiny, so the swap follows almost at once. */
+    font-display: swap;
     /* The woff2 file is subset to the glyphs the logo paints */
     src: local('?'), url('app/styles/Orbitron700.woff2') format('woff2'),
                      url('app/styles/Orbitron700.woff') format('woff'),
