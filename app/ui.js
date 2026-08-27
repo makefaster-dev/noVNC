@@ -15,7 +15,6 @@ import { setCapture, getPointerEvent } from '../core/util/events.js';
 import KeyTable from "../core/input/keysym.js";
 import keysyms from "../core/input/keysymdef.js";
 import Keyboard from "../core/input/keyboard.js";
-import RFB from "../core/rfb.js";
 import WakeLockManager from './wakelock.js';
 import * as WebUtil from "./webutil.js";
 
@@ -1100,7 +1099,7 @@ const UI = {
             .classList.remove("noVNC_open");
     },
 
-    connect(event, password) {
+    async connect(event, password) {
 
         // Ignore when rfb already exists
         if (typeof UI.rfb !== 'undefined') {
@@ -1154,6 +1153,10 @@ const UI = {
         }
 
         try {
+            // The RFB module and its decoders are only needed once a
+            // connection is made, so they are loaded on demand rather
+            // than as part of the page.
+            const { default: RFB } = await import("../core/rfb.js");
             UI.rfb = new RFB(document.getElementById('noVNC_container'),
                              url.href,
                              { shared: UI.getSetting('shared'),
