@@ -12,11 +12,14 @@ import { isTouchDevice, isMac, isIOS, isAndroid, isChromeOS, isSafari,
          hasScrollbarGutter, dragThreshold, browserAsyncClipboardSupport }
     from '../core/util/browser.js';
 import { setCapture, getPointerEvent } from '../core/util/events.js';
-import KeyTable from "../core/input/keysym.js";
-import keysyms from "../core/input/keysymdef.js";
-import Keyboard from "../core/input/keyboard.js";
-import RFB from "../core/rfb.js";
 import WakeLockManager from './wakelock.js';
+
+// The keyboard handling modules are only needed once a connection is
+// made, so they are loaded on demand together with the RFB module in
+// UI.connect(). Every code path that uses them requires UI.rfb.
+let KeyTable;
+let keysyms;
+let Keyboard;
 import * as WebUtil from "./webutil.js";
 
 const PAGE_TITLE = "noVNC";
@@ -261,9 +264,6 @@ const UI = {
         document.getElementById("noVNC_keyboard_button")
             .addEventListener('click', UI.toggleVirtualKeyboard);
 
-        UI.touchKeyboard = new Keyboard(document.getElementById('noVNC_keyboardinput'));
-        UI.touchKeyboard.onkeyevent = UI.keyEvent;
-        UI.touchKeyboard.grab();
         document.getElementById("noVNC_keyboardinput")
             .addEventListener('input', UI.keyInput);
         document.getElementById("noVNC_keyboardinput")
@@ -1100,7 +1100,7 @@ const UI = {
             .classList.remove("noVNC_open");
     },
 
-    connect(event, password) {
+    async connect(event, password) {
 
         // Ignore when rfb already exists
         if (typeof UI.rfb !== 'undefined') {
@@ -1154,6 +1154,30 @@ const UI = {
         }
 
         try {
+            // The RFB module, its decoders and the keyboard handling
+            // modules are only needed once a connection is made, so they
+            // are loaded on demand rather than as part of the page. The
+            // keyboard modules are part of the RFB module's own import
+            // graph, so this costs no extra downloads.
+            const [rfbModule, keysymModule, keysymdefModule, keyboardModule] =
+                await Promise.all([
+                    import("../core/rfb.js"),
+                    import("../core/input/keysym.js"),
+                    import("../core/input/keysymdef.js"),
+                    import("../core/input/keyboard.js"),
+                ]);
+            const RFB = rfbModule.default;
+            KeyTable = keysymModule.default;
+            keysyms = keysymdefModule.default;
+            Keyboard = keyboardModule.default;
+
+            if (UI.touchKeyboard === undefined) {
+                UI.touchKeyboard = new Keyboard(
+                    document.getElementById('noVNC_keyboardinput'));
+                UI.touchKeyboard.onkeyevent = UI.keyEvent;
+                UI.touchKeyboard.grab();
+            }
+
             UI.rfb = new RFB(document.getElementById('noVNC_container'),
                              url.href,
                              { shared: UI.getSetting('shared'),
