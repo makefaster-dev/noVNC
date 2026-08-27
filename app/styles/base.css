@@ -1074,7 +1074,9 @@ html {
     font-family: 'Orbitron';
     font-style: normal;
     font-weight: 700;
-    src: local('?'), url('Orbitron700.woff') format('woff'),
+    /* The woff2 file is subset to the glyphs the logo paints */
+    src: local('?'), url('Orbitron700.woff2') format('woff2'),
+                     url('Orbitron700.woff') format('woff'),
                      url('Orbitron700.ttf') format('truetype');
 }
 
